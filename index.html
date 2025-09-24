@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>CRUD de Jogos - Exemplo (corrigido)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .container {
+      flex: 1;
+      border: 1px solid #ddd;
+      padding: 15px;
+      border-radius: 8px;
+      background: #f9f9f9;
+      box-sizing: border-box;
+    }
+
+    h2 { margin-top: 0; }
+
+    input, select, button {
+      width: 100%;
+      padding: 8px;
+      margin: 5px 0;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+    }
+
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover { background: #0056b3; }
+
+    /* Lista: cada item fica em uma linha, com texto à esquerda e botão à direita */
+    .jogo-item {
+      display: flex;               /* alinha conteúdo horizontalmente */
+      align-items: center;         /* centra verticalmente */
+      gap: 12px;                   /* separação entre texto e botão */
+      padding: 8px 12px;
+      background: white;
+      margin: 5px 0;
+      border-radius: 5px;
+      border: 1px solid #ddd;
+      box-sizing: border-box;
+      overflow: hidden;            /* evita que algo 'vaze' do box */
+    }
+
+    /* Texto do resultado: força uma linha só e se ficar muito longo aparece "..." */
+    .jogo-item span {
+      font-weight: bold;
+      flex: 1 1 auto;              /* ocupa o espaço restante */
+      white-space: nowrap;         /* NÃO quebrar linha */
+      overflow: hidden;            /* se exceder, esconde */
+      text-overflow: ellipsis;     /* mostra "..." se for muito longo */
+    }
+
+    /* Botão excluir fixo e pequeno, não empurra o texto */
+    .jogo-item button {
+      flex: 0 0 95px;              /* largura fixa do botão */
+      background: #e02424;
+      padding: 6px 10px;
+      border-radius: 4px;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    .jogo-item button:hover {
+      background: #a91515;
+    }
+
+    /* Responsividade simples: em telas muito pequenas, permite quebra */
+    @media (max-width: 480px) {
+      .jogo-item span { white-space: normal; } /* em mobile pode quebrar */
+      .jogo-item { flex-direction: row; }
+    }
+  </style>
+</head>
+<body>
+  <!-- CREATE -->
+  <div class="container">
+    <h2>Adicionar Jogo</h2>
+    <input type="text" id="time1" placeholder="Time 1">
+    <input type="number" id="gols1" placeholder="Gols Time 1">
+    <input type="text" id="time2" placeholder="Time 2">
+    <input type="number" id="gols2" placeholder="Gols Time 2">
+    <button onclick="adicionarJogo()">Adicionar Jogo</button>
+  </div>
+
+  <!-- READ & DELETE -->
+  <div class="container">
+    <h2>Lista de Jogos</h2>
+    <div id="listaJogos"></div>
+  </div>
+
+  <!-- UPDATE -->
+  <div class="container">
+    <h2>Editar Jogo</h2>
+    <select id="selectJogo" onchange="carregarJogo()">
+      <option value="">Escolha um jogo</option>
+    </select>
+    <input type="number" id="editGols1" placeholder="Gols Time 1">
+    <input type="number" id="editGols2" placeholder="Gols Time 2">
+    <button onclick="atualizarJogo()">Atualizar Jogo</button>
+  </div>
+
+  <script>
+    let jogos = [];
+    let jogoEditando = null;
+
+    function renderizarJogos() {
+      const lista = document.getElementById("listaJogos");
+      const select = document.getElementById("selectJogo");
+      lista.innerHTML = "";
+      select.innerHTML = '<option value="">Escolha um jogo</option>';
+
+      jogos.forEach((jogo, index) => {
+        const div = document.createElement("div");
+        div.className = "jogo-item";
+
+        // Texto do resultado em uma linha: "Time1 2x1 Time2"
+        const resultado = document.createElement("span");
+        // remover espaços estranhos e garantir string
+        const t1 = String(jogo.time1 || "").trim();
+        const t2 = String(jogo.time2 || "").trim();
+        const g1 = String(jogo.gols1 || "0").trim();
+        const g2 = String(jogo.gols2 || "0").trim();
+        resultado.textContent = `${t1} ${g1}x${g2} ${t2}`;
+
+        const btnExcluir = document.createElement("button");
+        btnExcluir.textContent = "Excluir";
+        btnExcluir.onclick = () => excluirJogo(index);
+
+        div.appendChild(resultado);
+        div.appendChild(btnExcluir);
+        lista.appendChild(div);
+
+        // opção para editar
+        const opt = document.createElement("option");
+        opt.value = index;
+        opt.textContent = `${t1} x ${t2}`;
+        select.appendChild(opt);
+      });
+    }
+
+    function adicionarJogo() {
+      const time1 = document.getElementById("time1").value;
+      const gols1 = document.getElementById("gols1").value;
+      const time2 = document.getElementById("time2").value;
+      const gols2 = document.getElementById("gols2").value;
+
+      if (!time1 || !time2) {
+        alert("Preencha os dois times!");
+        return;
+      }
+
+      jogos.push({ time1: time1.trim(), gols1: gols1.trim(), time2: time2.trim(), gols2: gols2.trim() });
+      renderizarJogos();
+
+      // limpar inputs
+      document.getElementById("time1").value = "";
+      document.getElementById("gols1").value = "";
+      document.getElementById("time2").value = "";
+      document.getElementById("gols2").value = "";
+    }
+
+    function excluirJogo(index) {
+      if (!confirm("Confirma exclusão do jogo?")) return;
+      jogos.splice(index, 1);
+      // se estava editando um índice, limpa seleção
+      jogoEditando = null;
+      document.getElementById("selectJogo").value = "";
+      document.getElementById("editGols1").value = "";
+      document.getElementById("editGols2").value = "";
+      renderizarJogos();
+    }
+
+    function carregarJogo() {
+      const index = document.getElementById("selectJogo").value;
+      if (index === "") {
+        jogoEditando = null;
+        document.getElementById("editGols1").value = "";
+        document.getElementById("editGols2").value = "";
+        return;
+      }
+
+      jogoEditando = Number(index);
+      const jogo = jogos[jogoEditando];
+      document.getElementById("editGols1").value = jogo.gols1;
+      document.getElementById("editGols2").value = jogo.gols2;
+    }
+
+    function atualizarJogo() {
+      if (jogoEditando === null) return alert("Selecione um jogo!");
+      jogos[jogoEditando].gols1 = document.getElementById("editGols1").value;
+      jogos[jogoEditando].gols2 = document.getElementById("editGols2").value;
+      renderizarJogos();
+      alert("Jogo atualizado com sucesso!");
+    }
+
+    // exemplo inicial (opcional)
+    jogos.push({ time1: "Flamengo", gols1: "2", time2: "Vasco", gols2: "1" });
+    renderizarJogos();
+  </script>
+</body>
+</html>
